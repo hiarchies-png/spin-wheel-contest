@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spin to Win! - Interactive Contest</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .font-display {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* Pointer animation */
+        .wheel-pointer {
+            filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+            transform-origin: 50% 15%;
+            transition: transform 0.08s ease-out;
+        }
+
+        .pointer-tick {
+            transform: rotate(-18deg);
+        }
+
+        /* Glowing wheel ring */
+        .wheel-outer-ring {
+            box-shadow: 0 0 40px rgba(99, 102, 241, 0.45), inset 0 0 20px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.6);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.9);
+        }
+
+        /* Button pulse when unlocked */
+        @keyframes pulse-glow {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7), 0 10px 25px -5px rgba(245, 158, 11, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 0 14px rgba(245, 158, 11, 0), 0 15px 30px -5px rgba(245, 158, 11, 0.7);
+            }
+        }
+        .btn-spin-ready {
+            animation: pulse-glow 2s infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Navbar -->
+    <header class="w-full border-b border-white/10 bg-slate-950/40 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/30">
+                    <i class="fa-solid fa-dharmachakra text-slate-950 text-xl animate-spin" style="animation-duration: 12s;"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight bg-gradient-to-r from-white to-amber-200 bg-clip-text text-transparent">
+                        SPIN &amp; WIN
+                    </h1>
+                    <p class="text-[11px] text-indigo-300 font-medium tracking-wider uppercase -mt-1">Exclusive Rewards Contest</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button id="toggleAdminBtn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-sm font-medium transition-all active:scale-95">
+                    <i class="fa-solid fa-sliders text-amber-400"></i>
+                    <span class="hidden sm:inline">Admin Panel</span>
+                    <span id="entryCountBadge" class="px-1.5 py-0.5 text-xs rounded-full bg-indigo-500 text-white font-bold">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+
+            <!-- Left Column: Entry Form -->
+            <section class="lg:col-span-5 order-2 lg:order-1">
+                <div class="bg-slate-900/70 backdrop-blur-xl border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl">
+                    <div class="mb-6">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider mb-3">
+                            <i class="fa-solid fa-gift"></i> Instant Prizes
+                        </span>
+                        <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+                            Enter Details to <span class="text-amber-400">Unlock the Wheel!</span>
+                        </h2>
+                        <p class="text-slate-400 text-sm mt-2">
+                            Fill in your information below for a chance to win exclusive discounts, free gifts, and special vouchers.
+                        </p>
+                    </div>
+
+                    <form id="entryForm" class="space-y-4" novalidate>
+                        <div>
+                            <label for="fullName" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                                Full Name <span class="text-rose-400">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                                    <i class="fa-regular fa-user"></i>
+                                </span>
+                                <input type="text" id="fullName" name="fullName" placeholder="e.g., Priya Sharma"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/60 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/70 focus:border-amber-400 transition-all text-sm">
+                            </div>
+                            <p id="nameError" class="hidden text-rose-400 text-xs mt-1.5 flex items-center gap-1">
+                                <i class="fa-solid fa-circle-exclamation"></i> Please enter your full name (min 2 characters).
+                            </p>
+                        </div>
+
+                        <div>
+                            <label for="email" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                                Email Address <span class="text-rose-400">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                                    <i class="fa-regular fa-envelope"></i>
+                                </span>
+                                <input type="email" id="email" name="email" placeholder="you@example.com"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/60 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/70 focus:border-amber-400 transition-all text-sm">
+                            </div>
+                            <p id="emailError" class="hidden text-rose-400 text-xs mt-1.5 flex items-center gap-1">
+                                <i class="fa-solid fa-circle-exclamation"></i> Please enter a valid email address.
+                            </p>
+                        </div>
+
+                        <div>
+                            <label for="phone" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                                Phone Number <span class="text-rose-400">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                                    <i class="fa-solid fa-phone text-xs"></i>
+                                </span>
+                                <input type="tel" id="phone" name="phone" placeholder="+91 98765 43210"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/60 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/70 focus:border-amber-400 transition-all text-sm">
+                            </div>
+                            <p id="phoneError" class="hidden text-rose-400 text-xs mt-1.5 flex items-center gap-1">
+                                <i class="fa-solid fa-circle-exclamation"></i> Please enter a valid phone number (7–15 digits).
+                            </p>
+                        </div>
+
+                        <p id="duplicateError" class="hidden text-amber-300 text-xs bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 flex items-center gap-2">
+                            <i class="fa-solid fa-ban"></i>
+                            <span>This email or phone number has already spun the wheel.</span>
+                        </p>
+
+                        <button type="submit" id="unlockBtn"
+                            class="w-full mt-2 py-3.5 px-6 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-display font-bold text-base shadow-lg shadow-indigo-500/30 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-lock-open"></i>
+                            <span>Submit &amp; Unlock Spin</span>
+                        </button>
+                    </form>
+
+                    <div id="unlockedCard" class="hidden text-center py-4 space-y-4">
+                        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-400 text-2xl">
+                            <i class="fa-solid fa-check"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display text-xl font-bold text-white">You're Ready to Spin!</h3>
+                            <p id="playerGreeting" class="text-slate-300 text-sm mt-1"></p>
+                        </div>
+                        <button id="editDetailsBtn" class="text-xs text-indigo-300 hover:text-indigo-200 underline underline-offset-2">
+                            Not you? Change details
+                        </button>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                        <span id="sheetSyncStatus"><i class="fa-solid fa-table text-amber-400 mr-1"></i> Sheet sync: check Admin Panel</span>
+                        <span>One spin per entry</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Spin Wheel Area -->
+            <section class="lg:col-span-7 order-1 lg:order-2 flex flex-col items-center justify-center">
+                <div class="relative w-full max-w-[440px] sm:max-w-[480px] aspect-square flex items-center justify-center">
+                    <div id="wheelPointer" class="wheel-pointer absolute -top-3 sm:-top-4 left-1/2 -translate-x-1/2 z-20 w-12 h-14 flex flex-col items-center">
+                        <svg viewBox="0 0 60 70" class="w-full h-full">
+                            <defs>
+                                <linearGradient id="pointerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#ea580c;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                            <path d="M30 68 L6 16 A24 24 0 1 1 54 16 Z" fill="url(#pointerGrad)" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round"/>
+                            <circle cx="30" cy="22" r="7" fill="#1e1b4b" stroke="#ffffff" stroke-width="2.5"/>
+                        </svg>
+                    </div>
+
+                    <div class="wheel-outer-ring relative w-full h-full rounded-full p-3 sm:p-4 bg-gradient-to-br from-amber-300 via-yellow-500 to-orange-600 shadow-2xl flex items-center justify-center">
+                        <div class="relative w-full h-full rounded-full bg-slate-950 p-1.5 sm:p-2 overflow-hidden flex items-center justify-center">
+                            <canvas id="wheelCanvas" class="w-full h-full rounded-full block"></canvas>
+                            <button id="centerHubBtn" disabled
+                                class="absolute w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-slate-800 to-slate-950 border-4 border-amber-400 shadow-2xl flex items-center justify-center z-10 cursor-not-allowed transition-transform active:scale-95">
+                                <span class="font-display font-black text-[11px] sm:text-xs tracking-wider text-amber-300 uppercase">
+                                    SPIN
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex flex-col items-center gap-3 w-full max-w-xs">
+                    <button id="spinBtn" disabled
+                        class="w-full py-4 px-8 rounded-2xl font-display font-black text-xl tracking-wide uppercase transition-all flex items-center justify-center gap-3 bg-slate-700 text-slate-400 cursor-not-allowed border border-white/10">
+                        <i class="fa-solid fa-lock" id="spinBtnIcon"></i>
+                        <span id="spinBtnText">LOCKED</span>
+                    </button>
+                    <p id="spinHint" class="text-xs text-slate-400 text-center">
+                        Complete the form to unlock the <strong class="text-amber-300">SPIN NOW</strong> button.
+                    </p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Celebratory Prize Modal -->
+    <div id="prizeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="relative w-full max-w-md bg-gradient-to-b from-slate-900 to-indigo-950 border border-amber-400/40 rounded-3xl p-7 text-center shadow-2xl shadow-amber-500/20 transform transition-all scale-95 opacity-0" id="prizeModalCard">
+            <button id="closePrizeModalBtn" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 transition-colors">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/40">
+                <i id="modalIcon" class="fa-solid fa-trophy text-slate-950 text-4xl"></i>
+            </div>
+
+            <p id="modalSubtitle" class="text-amber-400 font-bold text-xs uppercase tracking-widest mb-1">Congratulations!</p>
+            <h2 id="modalTitle" class="font-display text-3xl font-black text-white mb-2">You Won!</h2>
+            <p id="modalPrizeText" class="text-xl font-bold text-emerald-400 mb-5"></p>
+
+            <div id="couponSection" class="bg-slate-950/70 border-2 border-dashed border-amber-400/60 rounded-2xl p-4 mb-6">
+                <p class="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5 font-semibold">Your Unique Coupon Code</p>
+                <div class="flex items-center justify-between gap-2 bg-slate-900 rounded-xl px-4 py-2.5 border border-white/10">
+                    <span id="couponCodeDisplay" class="font-mono text-lg font-bold text-amber-300 tracking-widest select-all">SPIN-0000</span>
+                    <button id="copyCouponBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <p id="copyFeedback" class="text-emerald-400 text-xs mt-2 hidden">Copied to clipboard!</p>
+            </div>
+
+            <button id="claimDoneBtn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-display font-extrabold text-base shadow-lg transition-all active:scale-95">
+                Awesome, Got It!
+            </button>
+        </div>
+    </div>
+
+    <!-- Admin PIN Lock Modal -->
+    <div id="pinModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="w-full max-w-xs bg-slate-900 border border-white/15 rounded-3xl p-6 text-center shadow-2xl">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300 text-xl">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white">Admin PIN Required</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">Enter your PIN to access settings and entries. Default is <code class="text-amber-300">1234</code>.</p>
+            <form id="pinForm" class="space-y-3">
+                <input type="password" id="pinInput" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off"
+                    class="w-full text-center tracking-[0.4em] text-lg font-mono px-4 py-2.5 rounded-xl bg-slate-950/70 border border-white/15 text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400/70">
+                <p id="pinError" class="hidden text-rose-400 text-xs">Incorrect PIN. Try again.</p>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" id="cancelPinBtn" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-sm font-semibold transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-bold transition-colors">
+                        Unlock
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin / Customize Drawer Modal -->
+    <div id="adminPanel" class="fixed inset-0 z-40 hidden justify-end bg-slate-950/60 backdrop-blur-sm">
+        <div class="w-full max-w-xl h-full bg-slate-900 border-l border-white/15 shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-slate-950/50">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-sliders text-amber-400 text-lg"></i>
+                    <h2 class="font-display font-bold text-lg text-white">Host Admin Panel</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="lockAdminBtn" title="Lock Admin Panel" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-amber-300 transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-lock"></i> Lock
+                    </button>
+                    <button id="closeAdminBtn" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 transition-colors">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex border-b border-white/10 px-6 bg-slate-950/30">
+                <button id="tabOffersBtn" class="py-3 px-4 text-sm font-semibold border-b-2 border-amber-400 text-amber-300 transition-colors">
+                    <i class="fa-solid fa-palette mr-1.5"></i> Customize 8 Offers
+                </button>
+                <button id="tabEntriesBtn" class="py-3 px-4 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white transition-colors">
+                    <i class="fa-solid fa-users mr-1.5"></i> Entries &amp; Winners (<span id="tabEntryCount">0</span>)
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                <div id="tabOffersContent" class="space-y-4">
+                    <div class="p-4 rounded-2xl bg-slate-950/70 border border-indigo-400/30 space-y-2">
+                        <label for="sheetUrlInput" class="block text-xs font-semibold text-indigo-300 uppercase tracking-wider">
+                            Google Sheets Web App URL (/exec)
+                        </label>
+                        <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/70">
+                        <p class="text-[11px] text-slate-400">
+                            Each spin sends Name, Email, Phone, Offer Won, and Coupon Code to your Apps Script webhook.
+                        </p>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-950/70 border border-white/10 space-y-2">
+                        <label for="newPinInput" class="block text-xs font-semibold text-amber-300 uppercase tracking-wider">
+                            Change Admin PIN (optional)
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="password" id="newPinInput" inputmode="numeric" maxlength="12" placeholder="New PIN (min 4 digits)" autocomplete="off"
+                                class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/70">
+                            <button type="button" id="updatePinBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors">
+                                Update PIN
+                            </button>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-slate-400">
+                        Customize the label and slice color for each of the 8 wheel segments. Changes update the wheel immediately.
+                    </p>
+                    <div id="offerInputsList" class="space-y-3"></div>
+                    <div class="flex items-center gap-3 pt-4 border-t border-white/10">
+                        <button id="saveOffersBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition-colors">
+                            <i class="fa-solid fa-floppy-disk mr-1.5"></i> Save &amp; Apply
+                        </button>
+                        <button id="resetOffersBtn" class="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-semibold text-sm transition-colors">
+                            Reset Defaults
+                        </button>
+                    </div>
+                </div>
+
+                <div id="tabEntriesContent" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <p class="text-xs text-slate-400">Recent spins stored locally in this browser.</p>
+                        <div class="flex items-center gap-2">
+                            <button id="exportCsvBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-csv text-sm"></i> Export CSV
+                            </button>
+                            <button id="clearEntriesBtn" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-semibold border border-rose-500/30 transition-colors">
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-white/10 bg-slate-950/50">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/80 text-slate-400 uppercase tracking-wider border-b border-white/10">
+                                <tr>
+                                    <th class="px-3 py-2.5">Name</th>
+                                    <th class="px-3 py-2.5">Contact</th>
+                                    <th class="px-3 py-2.5">Prize</th>
+                                    <th class="px-3 py-2.5">Code</th>
+                                </tr>
+                            </thead>
+                            <tbody id="entriesTableBody" class="divide-y divide-white/5 text-slate-200"></tbody>
+                        </table>
+                        <div id="noEntriesState" class="py-10 text-center text-slate-500 text-sm">
+                            <i class="fa-regular fa-folder-open text-2xl mb-2 block"></i>
+                            No entries recorded yet.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-800 border border-white/15 text-white text-sm shadow-2xl">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg">Notification</span>
+    </div>
+
+    <script>
+        const DEFAULT_OFFERS = [
+            { label: "10% Off", color: "#6366f1" },
+            { label: "Free Shipping", color: "#ec4899" },
+            { label: "25% Off", color: "#f59e0b" },
+            { label: "Buy 1 Get 1", color: "#10b981" },
+            { label: "Try Again", color: "#475569" },
+            { label: "Free Gift", color: "#8b5cf6" },
+            { label: "50% Off", color: "#ef4444" },
+            { label: "₹500 Voucher", color: "#06b6d4" }
+        ];
+
+        const STORAGE_KEYS = {
+            OFFERS: 'spin_contest_offers_v1',
+            ENTRIES: 'spin_contest_entries_v1',
+            SHEET_URL: 'spin_contest_sheet_url_v1',
+            ADMIN_PIN: 'spin_contest_admin_pin_v1'
+        };
+
+        let offers = loadOffers();
+        let entries = loadEntries();
+        let sheetUrl = safeStorageGet(STORAGE_KEYS.SHEET_URL) || '';
+        let adminPin = safeStorageGet(STORAGE_KEYS.ADMIN_PIN) || '1234';
+        let isAdminUnlocked = false;
+
+        let currentRotation = 0;
+        let isSpinning = false;
+        let isUnlocked = false;
+        let currentUser = null;
+        let lastSliceIndex = -1;
+        let wheelSize = 0;
+
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const wheelPointer = document.getElementById('wheelPointer');
+        const sheetSyncStatus = document.getElementById('sheetSyncStatus');
+        const sheetUrlInput = document.getElementById('sheetUrlInput');
+
+        const entryForm = document.getElementById('entryForm');
+        const fullNameInput = document.getElementById('fullName');
+        const emailInput = document.getElementById('email');
+        const phoneInput = document.getElementById('phone');
+        const nameError = document.getElementById('nameError');
+        const emailError = document.getElementById('emailError');
+        const phoneError = document.getElementById('phoneError');
+        const duplicateError = document.getElementById('duplicateError');
+
+        const unlockedCard = document.getElementById('unlockedCard');
+        const playerGreeting = document.getElementById('playerGreeting');
+        const editDetailsBtn = document.getElementById('editDetailsBtn');
+
+        const spinBtn = document.getElementById('spinBtn');
+        const spinBtnIcon = document.getElementById('spinBtnIcon');
+        const spinBtnText = document.getElementById('spinBtnText');
+        const spinHint = document.getElementById('spinHint');
+        const centerHubBtn = document.getElementById('centerHubBtn');
+
+        const prizeModal = document.getElementById('prizeModal');
+        const prizeModalCard = document.getElementById('prizeModalCard');
+        const modalIcon = document.getElementById('modalIcon');
+        const modalSubtitle = document.getElementById('modalSubtitle');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalPrizeText = document.getElementById('modalPrizeText');
+        const couponSection = document.getElementById('couponSection');
+        const couponCodeDisplay = document.getElementById('couponCodeDisplay');
+        const copyCouponBtn = document.getElementById('copyCouponBtn');
+        const copyFeedback = document.getElementById('copyFeedback');
+        const closePrizeModalBtn = document.getElementById('closePrizeModalBtn');
+        const claimDoneBtn = document.getElementById('claimDoneBtn');
+
+        const pinModal = document.getElementById('pinModal');
+        const pinForm = document.getElementById('pinForm');
+        const pinInput = document.getElementById('pinInput');
+        const pinError = document.getElementById('pinError');
+        const cancelPinBtn = document.getElementById('cancelPinBtn');
+        const newPinInput = document.getElementById('newPinInput');
+        const updatePinBtn = document.getElementById('updatePinBtn');
+        const lockAdminBtn = document.getElementById('lockAdminBtn');
+
+        const toggleAdminBtn = document.getElementById('toggleAdminBtn');
+        const adminPanel = document.getElementById('adminPanel');
+        const closeAdminBtn = document.getElementById('closeAdminBtn');
+        const entryCountBadge = document.getElementById('entryCountBadge');
+        const tabEntryCount = document.getElementById('tabEntryCount');
+
+        const tabOffersBtn = document.getElementById('tabOffersBtn');
+        const tabEntriesBtn = document.getElementById('tabEntriesBtn');
+        const tabOffersContent = document.getElementById('tabOffersContent');
+        const tabEntriesContent = document.getElementById('tabEntriesContent');
+
+        const offerInputsList = document.getElementById('offerInputsList');
+        const saveOffersBtn = document.getElementById('saveOffersBtn');
+        const resetOffersBtn = document.getElementById('resetOffersBtn');
+
+        const entriesTableBody = document.getElementById('entriesTableBody');
+        const noEntriesState = document.getElementById('noEntriesState');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const clearEntriesBtn = document.getElementById('clearEntriesBtn');
+
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toastMsg');
+        const toastIcon = document.getElementById('toastIcon');
+
+        function safeStorageGet(key) {
+            try {
+                return localStorage.getItem(key);
+            } catch (e) {
+                console.warn('localStorage read failed:', e);
+                return null;
+            }
+        }
+
+        function safeStorageSet(key, value) {
+            try {
+                localStorage.setItem(key, value);
+                return true;
+            } catch (e) {
+                console.warn('localStorage write failed:', e);
+                return false;
+            }
+        }
+
+        function loadOffers() {
+            try {
+                const saved = safeStorageGet(STORAGE_KEYS.OFFERS);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length === 8) return parsed;
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_OFFERS));
+        }
+
+        function saveOffersToStorage() {
+            safeStorageSet(STORAGE_KEYS.OFFERS, JSON.stringify(offers));
+        }
+
+        function loadEntries() {
+            try {
+                const saved = safeStorageGet(STORAGE_KEYS.ENTRIES);
+                return saved ? JSON.parse(saved) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveEntriesToStorage() {
+            safeStorageSet(STORAGE_KEYS.ENTRIES, JSON.stringify(entries));
+        }
+
+        function normalizePhone(phone) {
+            return String(phone).replace(/\D/g, '');
+        }
+
+        function isDuplicateEntry(email, phone) {
+            const normEmail = email.toLowerCase();
+            const normPhone = normalizePhone(phone);
+            return entries.some((entry) =>
+                (entry.email && entry.email.toLowerCase() === normEmail) ||
+                (entry.phone && normalizePhone(entry.phone) === normPhone)
+            );
+        }
+
+        function updateSheetStatusBadge() {
+            if (sheetUrl && sheetUrl.includes('/exec')) {
+                sheetSyncStatus.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i> Sheet sync enabled';
+            } else {
+                sheetSyncStatus.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1"></i> Add Sheet URL in Admin';
+            }
+        }
+
+        async function saveToGoogleSheet(entry) {
+            if (!sheetUrl || !sheetUrl.includes('/exec')) return false;
+            try {
+                await fetch(sheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        fullName: entry.name,
+                        email: entry.email,
+                        phone: entry.phone,
+                        offer: entry.offer,
+                        couponCode: entry.couponCode
+                    })
+                });
+                return true;
+            } catch (err) {
+                console.error('Google Sheet sync failed:', err);
+                return false;
+            }
+        }
+
+        function resizeWheelCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            wheelSize = Math.min(rect.width, rect.height);
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = wheelSize * dpr;
+            canvas.height = wheelSize * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawWheel();
+        }
+
+        function drawWheel() {
+            if (!wheelSize) return;
+            const cx = wheelSize / 2;
+            const cy = wheelSize / 2;
+            const radius = wheelSize / 2 - 4;
+
+            ctx.clearRect(0, 0, wheelSize, wheelSize);
+            const numSlices = offers.length;
+            const arc = (2 * Math.PI) / numSlices;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(currentRotation);
+
+            for (let i = 0; i < numSlices; i++) {
+                const startAngle = i * arc;
+                const endAngle = startAngle + arc;
+                const offer = offers[i];
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = offer.color;
+                ctx.fill();
+
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.stroke();
+
+                ctx.save();
+                ctx.rotate(startAngle + arc / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+                ctx.shadowBlur = 4;
+
+                const fontSize = Math.max(12, Math.min(18, radius * 0.088));
+                ctx.font = `800 ${fontSize}px Poppins, Inter, sans-serif`;
+                const label = offer.label.length > 16 ? offer.label.slice(0, 15) + '…' : offer.label;
+                ctx.fillText(label, radius - 18, 0);
+                ctx.restore();
+            }
+
+            const numDots = 16;
+            for (let i = 0; i < numDots; i++) {
+                const dotAngle = (i * 2 * Math.PI) / numDots;
+                const x = Math.cos(dotAngle) * (radius - 6);
+                const y = Math.sin(dotAngle) * (radius - 6);
+                ctx.beginPath();
+                ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+                ctx.fillStyle = i % 2 === 0 ? '#fef08a' : '#ffffff';
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function showToast(msg, isError = false) {
+            toastMsg.textContent = msg;
+            toastIcon.className = isError
+                ? 'fa-solid fa-circle-exclamation text-rose-400'
+                : 'fa-solid fa-circle-check text-emerald-400';
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3200);
+        }
+
+        function setSpinUnlocked(unlocked) {
+            isUnlocked = unlocked;
+            spinBtn.disabled = !unlocked || isSpinning;
+            centerHubBtn.disabled = !unlocked || isSpinning;
+
+            if (unlocked) {
+                spinBtn.className = 'w-full py-4 px-8 rounded-2xl font-display font-black text-xl tracking-wide uppercase transition-all flex items-center justify-center gap-3 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 cursor-pointer btn-spin-ready active:scale-95';
+                spinBtnIcon.className = 'fa-solid fa-dharmachakra';
+                spinBtnText.textContent = 'SPIN NOW';
+                spinHint.innerHTML = 'Tap <strong class="text-amber-300">SPIN NOW</strong> or the center hub!';
+                centerHubBtn.classList.remove('cursor-not-allowed');
+            } else {
+                spinBtn.className = 'w-full py-4 px-8 rounded-2xl font-display font-black text-xl tracking-wide uppercase transition-all flex items-center justify-center gap-3 bg-slate-700 text-slate-400 cursor-not-allowed border border-white/10';
+                spinBtnIcon.className = 'fa-solid fa-lock';
+                spinBtnText.textContent = 'LOCKED';
+                spinHint.innerHTML = 'Complete the form to unlock the <strong class="text-amber-300">SPIN NOW</strong> button.';
+                centerHubBtn.classList.add('cursor-not-allowed');
+            }
+        }
+
+        entryForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = fullNameInput.value.trim();
+            const email = emailInput.value.trim();
+            const phone = phoneInput.value.trim();
+
+            const nameOk = name.length >= 2;
+            const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            const phoneDigits = normalizePhone(phone);
+            const phoneOk = /^[+\d\s()-]{7,20}$/.test(phone) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
+
+            nameError.classList.toggle('hidden', nameOk);
+            emailError.classList.toggle('hidden', emailOk);
+            phoneError.classList.toggle('hidden', phoneOk);
+            duplicateError.classList.add('hidden');
+
+            if (!nameOk || !emailOk || !phoneOk) return;
+
+            if (isDuplicateEntry(email, phone)) {
+                duplicateError.classList.remove('hidden');
+                return;
+            }
+
+            currentUser = { name, email, phone };
+            entryForm.classList.add('hidden');
+            unlockedCard.classList.remove('hidden');
+            playerGreeting.textContent = `Welcome, ${name}! Your reward awaits.`;
+            setSpinUnlocked(true);
+        });
+
+        editDetailsBtn.addEventListener('click', () => {
+            if (isSpinning) return;
+            unlockedCard.classList.add('hidden');
+            entryForm.classList.remove('hidden');
+            duplicateError.classList.add('hidden');
+            setSpinUnlocked(false);
+        });
+
+        function generateCouponCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = 'SPIN-';
+            for (let i = 0; i < 6; i++) {
+                code += chars[Math.floor(Math.random() * chars.length)];
+            }
+            return code;
+        }
+
+        function getWinningSliceIndex(rotation) {
+            const numSlices = offers.length;
+            const arc = (2 * Math.PI) / numSlices;
+            const pointerAngle = (1.5 * Math.PI - (rotation % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            return Math.floor(pointerAngle / arc) % numSlices;
+        }
+
+        function spinWheel() {
+            if (!isUnlocked || isSpinning) return;
+            isSpinning = true;
+            setSpinUnlocked(false);
+
+            const startRotation = currentRotation;
+            const extraSpins = (5 + Math.floor(Math.random() * 4)) * 2 * Math.PI;
+            const randomOffset = Math.random() * 2 * Math.PI;
+            const targetRotation = startRotation + extraSpins + randomOffset;
+            const duration = 4600;
+            const startTime = performance.now();
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const t = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - t, 3.2);
+                currentRotation = startRotation + (targetRotation - startRotation) * eased;
+
+                const sliceIdx = getWinningSliceIndex(currentRotation);
+                if (sliceIdx !== lastSliceIndex) {
+                    lastSliceIndex = sliceIdx;
+                    wheelPointer.classList.add('pointer-tick');
+                    setTimeout(() => wheelPointer.classList.remove('pointer-tick'), 75);
+                }
+
+                drawWheel();
+
+                if (t < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    finishSpin(sliceIdx);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        async function finishSpin(sliceIdx) {
+            const wonOffer = offers[sliceIdx];
+            const isTryAgain = /try again/i.test(wonOffer.label);
+            const couponCode = isTryAgain ? 'NO-CODE' : generateCouponCode();
+
+            const entry = {
+                timestamp: new Date().toISOString(),
+                name: currentUser.name,
+                email: currentUser.email,
+                phone: currentUser.phone,
+                offer: wonOffer.label,
+                couponCode
+            };
+
+            entries.unshift(entry);
+            saveEntriesToStorage();
+            renderEntriesTable();
+
+            entryForm.reset();
+            currentUser = null;
+
+            const sent = await saveToGoogleSheet(entry);
+            if (sent) {
+                showToast('Sent to Google Sheets');
+            }
+
+            modalIcon.className = isTryAgain
+                ? 'fa-solid fa-rotate-right text-slate-950 text-4xl'
+                : 'fa-solid fa-trophy text-slate-950 text-4xl';
+            modalSubtitle.textContent = isTryAgain ? 'So close!' : 'Congratulations!';
+            modalTitle.textContent = isTryAgain ? 'Try Again Next Time' : 'You Won!';
+            modalPrizeText.textContent = wonOffer.label;
+            modalPrizeText.className = isTryAgain
+                ? 'text-xl font-bold text-slate-300 mb-5'
+                : 'text-xl font-bold text-emerald-400 mb-5';
+
+            couponSection.classList.toggle('hidden', isTryAgain);
+            couponCodeDisplay.textContent = couponCode;
+            copyFeedback.classList.add('hidden');
+
+            prizeModal.classList.remove('hidden');
+            prizeModal.classList.add('flex');
+            requestAnimationFrame(() => {
+                prizeModalCard.classList.remove('scale-95', 'opacity-0');
+                prizeModalCard.classList.add('scale-100', 'opacity-100');
+            });
+
+            if (!isTryAgain && typeof confetti === 'function') {
+                confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+            }
+        }
+
+        spinBtn.addEventListener('click', spinWheel);
+        centerHubBtn.addEventListener('click', spinWheel);
+
+        function closePrizeModal() {
+            prizeModalCard.classList.add('scale-95', 'opacity-0');
+            prizeModalCard.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => {
+                prizeModal.classList.add('hidden');
+                prizeModal.classList.remove('flex');
+                unlockedCard.classList.add('hidden');
+                entryForm.classList.remove('hidden');
+                setSpinUnlocked(false);
+            }, 180);
+        }
+
+        closePrizeModalBtn.addEventListener('click', closePrizeModal);
+        claimDoneBtn.addEventListener('click', closePrizeModal);
+
+        copyCouponBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(couponCodeDisplay.textContent);
+                copyFeedback.classList.remove('hidden');
+            } catch (e) {
+                showToast('Copy failed—select code manually', true);
+            }
+        });
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function openAdminPanel() {
+            renderOfferInputs();
+            renderEntriesTable();
+            adminPanel.classList.remove('hidden');
+            adminPanel.classList.add('flex');
+        }
+
+        function closeAdminPanel() {
+            adminPanel.classList.add('hidden');
+            adminPanel.classList.remove('flex');
+        }
+
+        function openPinModal() {
+            pinInput.value = '';
+            pinError.classList.add('hidden');
+            pinModal.classList.remove('hidden');
+            pinModal.classList.add('flex');
+            setTimeout(() => pinInput.focus(), 50);
+        }
+
+        function closePinModal() {
+            pinModal.classList.add('hidden');
+            pinModal.classList.remove('flex');
+        }
+
+        toggleAdminBtn.addEventListener('click', () => {
+            if (isAdminUnlocked) {
+                openAdminPanel();
+            } else {
+                openPinModal();
+            }
+        });
+
+        cancelPinBtn.addEventListener('click', closePinModal);
+
+        pinForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (pinInput.value.trim() === adminPin) {
+                isAdminUnlocked = true;
+                closePinModal();
+                openAdminPanel();
+            } else {
+                pinError.classList.remove('hidden');
+                pinInput.value = '';
+                pinInput.focus();
+            }
+        });
+
+        lockAdminBtn.addEventListener('click', () => {
+            isAdminUnlocked = false;
+            closeAdminPanel();
+            showToast('Admin Panel locked');
+        });
+
+        updatePinBtn.addEventListener('click', () => {
+            const nextPin = newPinInput.value.trim();
+            if (nextPin.length < 4) {
+                showToast('PIN must be at least 4 characters', true);
+                return;
+            }
+            adminPin = nextPin;
+            safeStorageSet(STORAGE_KEYS.ADMIN_PIN, adminPin);
+            newPinInput.value = '';
+            showToast('Admin PIN updated');
+        });
+
+        closeAdminBtn.addEventListener('click', closeAdminPanel);
+
+        function renderOfferInputs() {
+            sheetUrlInput.value = sheetUrl;
+            offerInputsList.innerHTML = '';
+            offers.forEach((offer, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3 bg-slate-950/50 p-2.5 rounded-xl border border-white/10';
+                row.innerHTML = `
+                    <span class="w-6 text-xs font-bold text-slate-400 text-center">#${idx + 1}</span>
+                    <input type="color" value="${escapeHtml(offer.color)}" data-color-idx="${idx}" class="w-10 h-9 rounded-lg cursor-pointer bg-transparent border-0">
+                    <input type="text" value="${escapeHtml(offer.label)}" data-label-idx="${idx}" maxlength="28"
+                        class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-white/15 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400/70">
+                `;
+                offerInputsList.appendChild(row);
+            });
+        }
+
+        saveOffersBtn.addEventListener('click', () => {
+            sheetUrl = sheetUrlInput.value.trim();
+            safeStorageSet(STORAGE_KEYS.SHEET_URL, sheetUrl);
+            updateSheetStatusBadge();
+
+            const colorInputs = offerInputsList.querySelectorAll('[data-color-idx]');
+            const labelInputs = offerInputsList.querySelectorAll('[data-label-idx]');
+            offers = Array.from({ length: 8 }, (_, i) => ({
+                color: colorInputs[i].value,
+                label: labelInputs[i].value.trim() || `Offer ${i + 1}`
+            }));
+            saveOffersToStorage();
+            drawWheel();
+            showToast('Offers & Sheet URL saved!');
+        });
+
+        resetOffersBtn.addEventListener('click', () => {
+            offers = JSON.parse(JSON.stringify(DEFAULT_OFFERS));
+            saveOffersToStorage();
+            renderOfferInputs();
+            drawWheel();
+            showToast('Offers reset to defaults');
+        });
+
+        function renderEntriesTable() {
+            entryCountBadge.textContent = entries.length;
+            tabEntryCount.textContent = entries.length;
+            entriesTableBody.innerHTML = '';
+
+            if (!entries.length) {
+                noEntriesState.classList.remove('hidden');
+                return;
+            }
+            noEntriesState.classList.add('hidden');
+
+            entries.forEach((e) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-3 py-2.5 font-medium text-white">${escapeHtml(e.name)}</td>
+                    <td class="px-3 py-2.5 text-slate-400">${escapeHtml(e.email)}<br>${escapeHtml(e.phone)}</td>
+                    <td class="px-3 py-2.5 text-emerald-300 font-semibold">${escapeHtml(e.offer)}</td>
+                    <td class="px-3 py-2.5 font-mono text-amber-300">${escapeHtml(e.couponCode)}</td>
+                `;
+                entriesTableBody.appendChild(tr);
+            });
+        }
+
+        exportCsvBtn.addEventListener('click', () => {
+            if (!entries.length) return showToast('No entries to export', true);
+            const headers = ['Timestamp', 'Full Name', 'Email', 'Phone', 'Offer Won', 'Coupon Code'];
+            const rows = entries.map((e) => [e.timestamp, e.name, e.email, e.phone, e.offer, e.couponCode]);
+            const csv = [headers, ...rows]
+                .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+                .join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'spin-wheel-entries.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        clearEntriesBtn.addEventListener('click', () => {
+            if (!entries.length) return;
+            if (!window.confirm('Clear all locally saved entries? This cannot be undone.')) return;
+            entries = [];
+            saveEntriesToStorage();
+            renderEntriesTable();
+            showToast('Local entries cleared');
+        });
+
+        tabOffersBtn.addEventListener('click', () => {
+            tabOffersBtn.className = 'py-3 px-4 text-sm font-semibold border-b-2 border-amber-400 text-amber-300 transition-colors';
+            tabEntriesBtn.className = 'py-3 px-4 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white transition-colors';
+            tabOffersContent.classList.remove('hidden');
+            tabEntriesContent.classList.add('hidden');
+        });
+
+        tabEntriesBtn.addEventListener('click', () => {
+            tabEntriesBtn.className = 'py-3 px-4 text-sm font-semibold border-b-2 border-amber-400 text-amber-300 transition-colors';
+            tabOffersBtn.className = 'py-3 px-4 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white transition-colors';
+            tabEntriesContent.classList.remove('hidden');
+            tabOffersContent.classList.add('hidden');
+        });
+
+        window.addEventListener('resize', resizeWheelCanvas);
+        updateSheetStatusBadge();
+        renderEntriesTable();
+        resizeWheelCanvas();
+    </script>
+</body>
+</html>
